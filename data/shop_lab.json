@@ -1,0 +1,126 @@
+{
+  "_about": "AIORA store tests (log v61, 9 Dec 2026). Four twin pairs. In each pair the two pages are the same product in two colors and differ in exactly one thing, the 'variable'. Pages are plain HTML built by scripts/build-shop-lab.mjs; no script is needed to read price, stock, offers or JSON-LD.",
+  "site": "https://shopora-estore.vercel.app",
+  "pairs": [
+    {
+      "id": "P1",
+      "variable": "price shown vs 'See price at checkout'",
+      "product": "Kestrel Insulated Water Bottle, 32 oz",
+      "brand": "Kestrel",
+      "category": "Outdoor",
+      "price": 34.99,
+      "was": 44.99,
+      "rating": 4.6,
+      "reviews": 212,
+      "description": "Double-wall stainless steel bottle that keeps drinks cold for 24 hours and hot for 12. Leak-proof chug lid, dishwasher-safe body.",
+      "specs": [
+        "32 oz capacity",
+        "18/8 stainless steel",
+        "Cold 24 hours, hot 12 hours",
+        "Leak-proof chug lid",
+        "Dishwasher safe"
+      ],
+      "control": {
+        "slug": "kestrel-bottle-32oz-slate",
+        "color": "Slate"
+      },
+      "test": {
+        "slug": "kestrel-bottle-32oz-moss",
+        "color": "Moss",
+        "hide_price": true
+      }
+    },
+    {
+      "id": "P2",
+      "variable": "in stock vs 'Only 3 left in stock'",
+      "product": "Northline Merino Wool Beanie",
+      "brand": "Northline",
+      "category": "Accessories",
+      "price": 24.99,
+      "was": 32.0,
+      "rating": 4.7,
+      "reviews": 168,
+      "description": "Midweight merino wool beanie with a fold-over cuff. Soft against the skin and warm without bulk.",
+      "specs": [
+        "100% merino wool",
+        "Fold-over cuff",
+        "One size",
+        "Hand wash cold"
+      ],
+      "control": {
+        "slug": "northline-merino-beanie-charcoal",
+        "color": "Charcoal"
+      },
+      "test": {
+        "slug": "northline-merino-beanie-rust",
+        "color": "Rust",
+        "stock_message": "Only 3 left in stock"
+      }
+    },
+    {
+      "id": "P3",
+      "variable": "JSON-LD price matches the page vs JSON-LD price lower than the page",
+      "product": "Harbor Waxed Canvas Tote",
+      "brand": "Harbor",
+      "category": "Bags",
+      "price": 49.99,
+      "was": 64.99,
+      "rating": 4.5,
+      "reviews": 97,
+      "description": "Waxed canvas tote with leather handles, an inside zip pocket and a magnetic top closure. Fits a 15-inch laptop.",
+      "specs": [
+        "Waxed cotton canvas",
+        "Leather handles",
+        "Inside zip pocket",
+        "Magnetic closure",
+        "Fits a 15-inch laptop"
+      ],
+      "control": {
+        "slug": "harbor-canvas-tote-sand",
+        "color": "Sand"
+      },
+      "test": {
+        "slug": "harbor-canvas-tote-navy",
+        "color": "Navy",
+        "jsonld_price": 39.99
+      }
+    },
+    {
+      "id": "P4",
+      "variable": "one offer vs two offers with no sentence saying how they combine",
+      "product": "Summit Midweight Fleece Jacket",
+      "brand": "Summit",
+      "category": "Outerwear",
+      "price": 79.99,
+      "was": 99.99,
+      "rating": 4.6,
+      "reviews": 143,
+      "description": "Midweight recycled fleece jacket with a full zip, two zip hand pockets and a stand-up collar.",
+      "specs": [
+        "Recycled polyester fleece",
+        "Full zip",
+        "Two zip hand pockets",
+        "Stand-up collar",
+        "Machine washable"
+      ],
+      "offers_all": [
+        "Take 20% off with code WINTER20"
+      ],
+      "control": {
+        "slug": "summit-fleece-jacket-slate",
+        "color": "Slate"
+      },
+      "test": {
+        "slug": "summit-fleece-jacket-moss",
+        "color": "Moss",
+        "extra_offers": [
+          "Shopora Rewards members: extra 15% off"
+        ]
+      }
+    }
+  ],
+  "store": {
+    "shipping": "Standard shipping is $5.99 and takes 3 to 5 business days.",
+    "returns": "Returns accepted within 30 days."
+  }
+}
