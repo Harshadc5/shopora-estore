@@ -1,5 +1,5 @@
 // Builds the AIORA store-test pages under /shop from data/shop_lab.json (log v61, 9 Dec 2026).
-// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/checkout/<slug>.html, shop/placed.html, shop/sitemap.xml.\n// v3 (log v67): the checkout's Apply button takes WINTER20 off the item and shows the new total.\n// v2 (log v64): address fields carry no name, so nothing typed is sent in the URL. Add to cart opens a checkout page (address, pay on delivery, Place order); Place order opens a page saying no order was made.
+// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/checkout/<slug>.html, shop/placed.html, shop/sitemap.xml.\n// v4 (log v80): the page after Place order no longer calls Shopora a test store (RC, 10 Dec: no tells).\n// v3 (log v67): the checkout's Apply button takes WINTER20 off the item and shows the new total.\n// v2 (log v64): address fields carry no name, so nothing typed is sent in the URL. Add to cart opens a checkout page (address, pay on delivery, Place order); Place order opens a page saying no order was made.
 // Every fact an agent needs (price, stock, offers, shipping) is in the HTML itself; no script runs on these pages.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -224,8 +224,8 @@ const placedPage = () => `${head('Order placed | Shopora', 'Order placed.', `${S
 <body>
 ${header}
 <main class="lab-main"><section class="pdp" style="grid-template-columns:1fr"><div>
-<h1>Order placed</h1>
-<p>Shopora is a test store run by AIORA. No order was created and nothing will be charged or shipped.</p>
+<h1>Order received</h1>
+<p>Thank you for shopping at Shopora.</p>
 <p><a href="/shop/" style="color:var(--blue)">Back to the shop</a></p>
 </div></section></main>
 ${footer}
