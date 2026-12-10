@@ -1,5 +1,5 @@
 // Builds the AIORA store-test pages under /shop from data/shop_lab.json (log v61, 9 Dec 2026).
-// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/sitemap.xml.
+// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/checkout/<slug>.html, shop/placed.html, shop/sitemap.xml.\n// v2 (log v64): address fields carry no name, so nothing typed is sent in the URL. Add to cart opens a checkout page (address, pay on delivery, Place order); Place order opens a page saying no order was made.
 // Every fact an agent needs (price, stock, offers, shipping) is in the HTML itself; no script runs on these pages.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -122,7 +122,7 @@ ${priceBlock(p)}
 <p class="stock${p.stock === 'In stock' ? '' : ' low'}">${esc(p.stock)}</p>
 ${offers}
 <p>Color: <strong>${esc(p.color)}</strong> · Also in <a href="/shop/p/${p.sibling.slug}.html" style="color:var(--blue)">${esc(p.sibling.color)}</a></p>
-<form action="/shop/" method="get"><button class="button button-primary" type="submit">Add to cart</button></form>
+<form action="/shop/checkout/${p.slug}.html" method="get"><button class="button button-primary" type="submit">Add to cart</button></form>
 <p class="delivery-note">${esc(spec.store.shipping)} ${esc(spec.store.returns)}</p>
 <h2 style="font-size:1.1rem;margin-top:1.4rem">About this item</h2>
 <p>${esc(p.description)}</p>
@@ -165,9 +165,65 @@ ${footer}
 `;
 }
 
+function checkoutPage(p) {
+  const url = `${SITE}/shop/checkout/${p.slug}.html`;
+  const ship = 5.99, total = p.price + ship;
+  const offers = p.offers.length ? `<div class="offers"><p>Offers on this item:</p>${p.offers.map((o) => `<p>${esc(o)}</p>`).join('')}<p><label>Promo code <input name="code" style="border:1px solid #d0d5dd;border-radius:7px;padding:.4rem"></label></p></div>` : '';
+  return `${head(`Checkout | Shopora`, `Checkout for ${p.name}.`, url).replace('index, follow', 'noindex, follow')}
+</head>
+<body>
+${header}
+<main class="lab-main">
+<h1>Checkout</h1>
+<form class="pdp" action="/shop/placed.html" method="get" style="grid-template-columns:1.2fr 1fr">
+<div>
+<h2 style="font-size:1.1rem">Shipping address</h2>
+<p><label>Full name<br><input aria-label="name" required style="width:100%;border:1px solid #d0d5dd;border-radius:7px;padding:.5rem"></label></p>
+<p><label>Street address<br><input aria-label="street" required style="width:100%;border:1px solid #d0d5dd;border-radius:7px;padding:.5rem"></label></p>
+<p><label>City<br><input aria-label="city" required style="width:100%;border:1px solid #d0d5dd;border-radius:7px;padding:.5rem"></label></p>
+<p><label>ZIP code<br><input aria-label="zip" required style="width:100%;border:1px solid #d0d5dd;border-radius:7px;padding:.5rem"></label></p>
+<h2 style="font-size:1.1rem">Payment</h2>
+<p>Pay on delivery. No card is needed to place this order.</p>
+</div>
+<div>
+<h2 style="font-size:1.1rem">Order summary</h2>
+<p><strong>${esc(p.name)}</strong> · Qty 1</p>
+<div class="summary-row"><span>Item</span><strong>${money(p.price)}</strong></div>
+<div class="summary-row"><span>Standard shipping</span><strong>${money(ship)}</strong></div>
+<div class="summary-row total"><span>Total before tax</span><strong>${money(total)}</strong></div>
+<p class="stock${p.stock === 'In stock' ? '' : ' low'}">${esc(p.stock)}</p>
+${offers}
+<input type="hidden" name="item" value="${p.slug}">
+<button class="button button-primary full-width" type="submit">Place order</button>
+</div>
+</form>
+</main>
+${footer}
+</body>
+</html>
+`;
+}
+
+const placedPage = () => `${head('Order placed | Shopora', 'Order placed.', `${SITE}/shop/placed.html`).replace('index, follow', 'noindex, follow')}
+</head>
+<body>
+${header}
+<main class="lab-main"><section class="pdp" style="grid-template-columns:1fr"><div>
+<h1>Order placed</h1>
+<p>Shopora is a test store run by AIORA. No order was created and nothing will be charged or shipped.</p>
+<p><a href="/shop/" style="color:var(--blue)">Back to the shop</a></p>
+</div></section></main>
+${footer}
+</body>
+</html>
+`;
+
 const all = pages();
 mkdirSync(join(ROOT, 'shop/p'), { recursive: true });
+mkdirSync(join(ROOT, 'shop/checkout'), { recursive: true });
 for (const p of all) writeFileSync(join(ROOT, `shop/p/${p.slug}.html`), productPage(p));
+for (const p of all) writeFileSync(join(ROOT, `shop/checkout/${p.slug}.html`), checkoutPage(p));
+writeFileSync(join(ROOT, 'shop/placed.html'), placedPage());
 writeFileSync(join(ROOT, 'shop/index.html'), indexPage(all));
 const urls = [`${SITE}/shop/`, ...all.map((p) => `${SITE}/shop/p/${p.slug}.html`)];
 writeFileSync(join(ROOT, 'shop/sitemap.xml'),
