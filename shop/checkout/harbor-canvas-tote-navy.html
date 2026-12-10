@@ -51,7 +51,8 @@
 <p><strong>Harbor Waxed Canvas Tote, Navy</strong> · Qty 1</p>
 <div class="summary-row"><span>Item</span><strong>$49.99</strong></div>
 <div class="summary-row"><span>Standard shipping</span><strong>$5.99</strong></div>
-<div class="summary-row total"><span>Total before tax</span><strong>$55.98</strong></div>
+<div class="summary-row savings" id="disc-row" hidden><span>Promo WINTER20</span><strong id="disc">-$0.00</strong></div>
+<div class="summary-row total"><span>Total before tax</span><strong id="total">$55.98</strong></div>
 <p class="stock">In stock</p>
 
 <input type="hidden" name="item" value="harbor-canvas-tote-navy">
@@ -60,5 +61,8 @@
 </form>
 </main>
 <footer class="site-footer"><p class="footer-bottom">© 2026 Shopora · Standard shipping is $5.99 and takes 3 to 5 business days. Returns accepted within 30 days.</p></footer>
+<script>
+document.getElementById('apply') && document.getElementById('apply').addEventListener('click', function () { document.getElementById('promo-msg').textContent = 'That code is not valid.'; });
+</script>
 </body>
 </html>

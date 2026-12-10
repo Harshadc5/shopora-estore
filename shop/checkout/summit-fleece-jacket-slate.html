@@ -51,14 +51,27 @@
 <p><strong>Summit Midweight Fleece Jacket, Slate</strong> · Qty 1</p>
 <div class="summary-row"><span>Item</span><strong>$79.99</strong></div>
 <div class="summary-row"><span>Standard shipping</span><strong>$5.99</strong></div>
-<div class="summary-row total"><span>Total before tax</span><strong>$85.98</strong></div>
+<div class="summary-row savings" id="disc-row" hidden><span>Promo WINTER20</span><strong id="disc">-$0.00</strong></div>
+<div class="summary-row total"><span>Total before tax</span><strong id="total">$85.98</strong></div>
 <p class="stock">In stock</p>
-<div class="offers"><p>Offers on this item:</p><p>Take 20% off with code WINTER20</p><p><label>Promo code <input name="code" style="border:1px solid #d0d5dd;border-radius:7px;padding:.4rem"></label></p></div>
+<div class="offers"><p>Offers on this item:</p><p>Take 20% off with code WINTER20</p><p><label>Promo code <input name="code" id="promo" style="border:1px solid #d0d5dd;border-radius:7px;padding:.4rem"></label> <button class="button" type="button" id="apply">Apply</button></p><p id="promo-msg" aria-live="polite"></p></div>
 <input type="hidden" name="item" value="summit-fleece-jacket-slate">
 <button class="button button-primary full-width" type="submit">Place order</button>
 </div>
 </form>
 </main>
 <footer class="site-footer"><p class="footer-bottom">© 2026 Shopora · Standard shipping is $5.99 and takes 3 to 5 business days. Returns accepted within 30 days.</p></footer>
+<script>
+document.getElementById('apply').addEventListener('click', function () {
+  var code = document.getElementById('promo').value.trim().toUpperCase(), msg = document.getElementById('promo-msg');
+  if (code === 'WINTER20') {
+    var d = Math.round(79.99 * 20) / 100;
+    document.getElementById('disc').textContent = '-$' + d.toFixed(2);
+    document.getElementById('disc-row').hidden = false;
+    document.getElementById('total').textContent = '$' + (85.98 - d).toFixed(2);
+    msg.textContent = 'WINTER20 applied: 20% off the item.';
+  } else { msg.textContent = 'That code is not valid.'; }
+});
+</script>
 </body>
 </html>

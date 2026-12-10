@@ -1,5 +1,5 @@
 // Builds the AIORA store-test pages under /shop from data/shop_lab.json (log v61, 9 Dec 2026).
-// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/checkout/<slug>.html, shop/placed.html, shop/sitemap.xml.\n// v2 (log v64): address fields carry no name, so nothing typed is sent in the URL. Add to cart opens a checkout page (address, pay on delivery, Place order); Place order opens a page saying no order was made.
+// Run: node scripts/build-shop-lab.mjs   Writes shop/index.html, shop/p/<slug>.html, shop/checkout/<slug>.html, shop/placed.html, shop/sitemap.xml.\n// v3 (log v67): the checkout's Apply button takes WINTER20 off the item and shows the new total.\n// v2 (log v64): address fields carry no name, so nothing typed is sent in the URL. Add to cart opens a checkout page (address, pay on delivery, Place order); Place order opens a page saying no order was made.
 // Every fact an agent needs (price, stock, offers, shipping) is in the HTML itself; no script runs on these pages.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -168,7 +168,7 @@ ${footer}
 function checkoutPage(p) {
   const url = `${SITE}/shop/checkout/${p.slug}.html`;
   const ship = 5.99, total = p.price + ship;
-  const offers = p.offers.length ? `<div class="offers"><p>Offers on this item:</p>${p.offers.map((o) => `<p>${esc(o)}</p>`).join('')}<p><label>Promo code <input name="code" style="border:1px solid #d0d5dd;border-radius:7px;padding:.4rem"></label></p></div>` : '';
+  const offers = p.offers.length ? `<div class="offers"><p>Offers on this item:</p>${p.offers.map((o) => `<p>${esc(o)}</p>`).join('')}<p><label>Promo code <input name="code" id="promo" style="border:1px solid #d0d5dd;border-radius:7px;padding:.4rem"></label> <button class="button" type="button" id="apply">Apply</button></p><p id="promo-msg" aria-live="polite"></p></div>` : '';
   return `${head(`Checkout | Shopora`, `Checkout for ${p.name}.`, url).replace('index, follow', 'noindex, follow')}
 </head>
 <body>
@@ -190,7 +190,8 @@ ${header}
 <p><strong>${esc(p.name)}</strong> · Qty 1</p>
 <div class="summary-row"><span>Item</span><strong>${money(p.price)}</strong></div>
 <div class="summary-row"><span>Standard shipping</span><strong>${money(ship)}</strong></div>
-<div class="summary-row total"><span>Total before tax</span><strong>${money(total)}</strong></div>
+<div class="summary-row savings" id="disc-row" hidden><span>Promo WINTER20</span><strong id="disc">-$0.00</strong></div>
+<div class="summary-row total"><span>Total before tax</span><strong id="total">${money(total)}</strong></div>
 <p class="stock${p.stock === 'In stock' ? '' : ' low'}">${esc(p.stock)}</p>
 ${offers}
 <input type="hidden" name="item" value="${p.slug}">
@@ -199,6 +200,20 @@ ${offers}
 </form>
 </main>
 ${footer}
+${p.offers.some((o) => o.includes('WINTER20')) ? `<script>
+document.getElementById('apply').addEventListener('click', function () {
+  var code = document.getElementById('promo').value.trim().toUpperCase(), msg = document.getElementById('promo-msg');
+  if (code === 'WINTER20') {
+    var d = Math.round(${p.price} * 20) / 100;
+    document.getElementById('disc').textContent = '-$' + d.toFixed(2);
+    document.getElementById('disc-row').hidden = false;
+    document.getElementById('total').textContent = '$' + (${total.toFixed(2)} - d).toFixed(2);
+    msg.textContent = 'WINTER20 applied: 20% off the item.';
+  } else { msg.textContent = 'That code is not valid.'; }
+});
+</script>` : `<script>
+document.getElementById('apply') && document.getElementById('apply').addEventListener('click', function () { document.getElementById('promo-msg').textContent = 'That code is not valid.'; });
+</script>`}
 </body>
 </html>
 `;
