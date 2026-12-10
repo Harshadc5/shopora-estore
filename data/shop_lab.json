@@ -92,7 +92,7 @@
       "brand": "Summit",
       "category": "Outerwear",
       "price": 79.99,
-      "was": 99.99,
+      "was": null,
       "rating": 4.6,
       "reviews": 143,
       "description": "Midweight recycled fleece jacket with a full zip, two zip hand pockets and a stand-up collar.",
@@ -116,7 +116,8 @@
         "extra_offers": [
           "Shopora Rewards members: extra 15% off"
         ]
-      }
+      },
+      "note": "v2 (log v63): no markdown on P4, so the control page has exactly one offer. v1 showed $79.99 down from $99.99, which an agent counted as a second offer."
     }
   ],
   "store": {

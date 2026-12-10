@@ -73,6 +73,7 @@ const footer = `<footer class="site-footer"><p class="footer-bottom">© 2026 Sho
 
 function priceBlock(p, small = false) {
   if (p.hidePrice) return `<p class="price-hidden">See price at checkout</p>`;
+  if (!p.was) return `<div class="price-line"><strong>${money(p.price)}</strong></div>`;
   return `<div class="price-line"><strong>${money(p.price)}</strong><del>${money(p.was)}</del><span>Save ${pct(p.price, p.was)}%</span></div>`;
 }
 
