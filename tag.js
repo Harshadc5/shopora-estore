@@ -374,13 +374,13 @@
             var startTime = performance.now();
             var path = window.location.pathname;
 
-            // When a ?demo= param is present, the Shopora demo harness (demo_router.js)
-            // sets window.__AIORA_DEMO_READY__ once its scenario override has fully
+            // When a ?scenario= param is present, the Shopora scenario harness (scenario_router.js)
+            // sets window.__AIORA_SCENARIO_READY__ once its scenario override has fully
             // landed in the DOM (sync or async). Gate extraction on that flag too, on
             // top of the normal per-page checklist below, so the tag never captures a
             // page mid-override. hydrationTimeout still applies as a hard-cap safety
-            // net if the flag is never set. No-op on real (non-demo) pages/sites.
-            var isDemoMode = /[?&]demo=/.test(window.location.search);
+            // net if the flag is never set. No-op on real (non-scenario) pages/sites.
+            var isScenarioMode = /[?&]scenario=/.test(window.location.search);
 
             // COMPREHENSIVE FIX: Actually use the real classifier!
             var pageType = classifyPageType(path);
@@ -419,7 +419,7 @@
                     // it — name/price elements exist from first paint either
                     // way, so also require the placeholder SKU to be gone
                     // before treating the page as ready (same check
-                    // demo_router.js's waitForRealPdpHero already uses).
+                    // scenario_router.js's waitForRealPdpHero already uses).
                     var heroEl = document.querySelector('#hero');
                     var heroIsReal = !heroEl || heroEl.getAttribute('data-sku') !== 'FAKE-123';
 
@@ -448,10 +448,10 @@
                     isReadyToFire = true;
                 }
 
-                // 3. Did we complete the checklist (and, in demo mode, has the
-                // demo harness finished applying its override)? Stop the
+                // 3. Did we complete the checklist (and, in scenario mode, has the
+                // scenario harness finished applying its override)? Stop the
                 // observer and send payload!
-                if (isReadyToFire && (!isDemoMode || window.__AIORA_DEMO_READY__)) {
+                if (isReadyToFire && (!isScenarioMode || window.__AIORA_SCENARIO_READY__)) {
                     observer.disconnect();
                     clearTimeout(hardCapTimer);
                     window.__AIORA_HYDRATION_MS__ = Math.round(performance.now() - startTime);
@@ -724,7 +724,7 @@
                 // 6. Region
                 var pageLang = document.documentElement.lang || 'unknown';
                 // Real delivery region — not the page language. For now this reads
-                // data-region off <body>, which app.js sets as a demo stand-in for
+                // data-region off <body>, which app.js sets as a scenario stand-in for
                 // real IP-based resolution the backend will eventually do.
                 var region = (document.body && document.body.getAttribute('data-region')) || null;
 
@@ -1390,7 +1390,7 @@
             var parsedTotal = parsePrice(rawTotal);
             if (parsedTotal) li.line_total = parsedTotal.amount;
 
-            // Cart markup (real and demo) only ever renders ONE price element
+            // Cart markup (real and scenario) only ever renders ONE price element
             // per line — the already-quantity-multiplied total (class
             // .cart-item-total). There's no separate unit-price element at
             // all, so FIELD_SEL.price's generic fallback grabs that same
@@ -1448,7 +1448,7 @@
             var li = { name: name };
 
             // SKU — data-mini-id is the real attribute app.js's own
-            // renderCheckout() sets on every mini-item (mirrored by the demo
+            // renderCheckout() sets on every mini-item (mirrored by the scenario
             // override too), same idea as buildCartLineItem's sku lookup.
             var sku = item.getAttribute('data-mini-id') || item.getAttribute('data-product-id') || item.getAttribute('data-sku');
             if (sku) li.sku = sku;
@@ -2752,7 +2752,7 @@
                 // hero and promo banners above (no new parsing logic needed).
                 // Real site copy already contains a Shopora Plus loyalty claim
                 // in the header rail; the newsletter's real copy has no percent
-                // claim at all unless a demo scenario injects one.
+                // claim at all unless a scenario scenario injects one.
                 var newsletterEl = doc.querySelector('.newsletter');
                 if (newsletterEl) {
                     var newsletterMod = buildModule(newsletterEl, 'newsletter', position);
@@ -2764,7 +2764,7 @@
                     if (loyaltyMod && loyaltyMod.claim) { modules.push(loyaltyMod); position++; }
                 }
                 // Cart-page "Customers also bought" recommendations — real,
-                // always-on section, but only reported as a module when a demo
+                // always-on section, but only reported as a module when a scenario
                 // scenario explicitly tags it with data-parent-context (same
                 // opt-in-via-signal-presence pattern as newsletter/loyalty above).
                 var recsEl = doc.querySelector('.cart-recommendations');

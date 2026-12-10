@@ -1,5 +1,5 @@
 import { products, categories } from './data/products.js?v=2';
-import { demoCustomerHash } from './data/customer.js';
+import { scenarioCustomerHash } from './data/customer.js';
 import { SEARCH } from './search-config.js';
 // Add ?search=local to any category URL to use the old in-browser search.
 const USE_LOCAL_SEARCH = new URLSearchParams(location.search).get('search') === 'local';
@@ -15,7 +15,7 @@ const FREE_DELIVERY_MIN = 35;
 const DELIVERY_FEE = 5;
 
 // Promo Codes Registry
-// Sync'd with demo_config.json for AIORA Scenarios
+// Sync'd with scenario_config.json for AIORA Scenarios
 const PROMO_CODES = {
   'WELCOME10': { type: 'percent', value: 10 },
   'SAVE20': { type: 'percent', value: 20 },
@@ -47,17 +47,17 @@ const currentPage = location.pathname.split('/').pop() || 'index.html';
 function applyPromo(code, page) {
   const normalized = code.trim().toUpperCase();
   if (!normalized) return;
-  // AIORA DEMO (scenario: welcome-code-rejected): WELCOME10 is a genuinely
+  // AIORA SCENARIO (scenario: welcome-code-rejected): WELCOME10 is a genuinely
   // valid code everywhere else on this site (see PROMO_CODES below, and
-  // Pattern 1's welcome-code-returning-member scenario) — this one demo
+  // Pattern 1's welcome-code-returning-member scenario) — this one scenario
   // needs it to fail in the cart, which the real code table alone can't do.
   // Scoped tightly to this exact code + this exact URL param, so every real
   // shopper and every other scenario goes through PROMO_CODES completely
   // unchanged. The real rejection path below (showPromoRejected) runs for
   // real, so it writes its own correct data-promo-result/data-attempted-code
   // attributes exactly as it would for any genuinely invalid code — no
-  // separate demo override needs to fake that state.
-  if (normalized === 'WELCOME10' && new URLSearchParams(location.search).get('demo') === 'welcome-code-rejected') {
+  // separate scenario override needs to fake that state.
+  if (normalized === 'WELCOME10' && new URLSearchParams(location.search).get('scenario') === 'welcome-code-rejected') {
     showPromoRejected(normalized, 'Invalid code. Please try again.');
     toast('Invalid promo code.', 'error');
     return;
@@ -299,7 +299,7 @@ function buildProductCard(product, template, badgeOverride) {
   const badgePercent = useBadgeOverride ? badgeOverride.percent : discount(product);
   card.querySelector('.discount-badge').textContent = badgePercent + '% OFF';
   if (product.bogo) {
-    // "Buy One Get One Free" badge, grouped with the discount badge (same markup the BOGO demo scenario uses).
+    // "Buy One Get One Free" badge, grouped with the discount badge (same markup the BOGO scenario scenario uses).
     card.dataset.bogo = 'true';
     const discountBadge = card.querySelector('.discount-badge');
     const wrapper = document.createElement('span');
@@ -460,16 +460,16 @@ function renderCatalog() {
     const term = search.value.trim().toLowerCase();
     const minRating = Number(document.querySelector('input[name="rating"]:checked')?.value || 0);
     const maxPrice = Number(price.value);
-    const isDemo = new URLSearchParams(location.search).has('demo');
+    const isScenario = new URLSearchParams(location.search).has('scenario');
     const mine = ++requestNo;
     let filtered, found;
 
-    if (USE_LOCAL_SEARCH || isDemo) {
-      // isDemo: demo_router.js overwrites #catalogGrid right after this function
+    if (USE_LOCAL_SEARCH || isScenario) {
+      // isScenario: scenario_router.js overwrites #catalogGrid right after this function
       // returns, on its own later DOMContentLoaded handler. That's only safe if
       // this function has already finished synchronously — never take the async
-      // Typesense branch on a demo page, or a late-resolving fetch can clobber
-      // demo_router.js's deterministic tiles with real search results.
+      // Typesense branch on a scenario page, or a late-resolving fetch can clobber
+      // scenario_router.js's deterministic tiles with real search results.
       filtered = products.filter((product) => {
         const searchable = [product.name, product.description, product.badge, ...product.specs].join(' ').toLowerCase();
 
@@ -532,7 +532,7 @@ function renderCatalog() {
     // the banner's number when the banner is actually there to make it.
     let showSaleBanner = false;
     if (saleBanner) {
-      showSaleBanner = activeCategory === 'electronics' && !term && !dealOnly && !isDemo;
+      showSaleBanner = activeCategory === 'electronics' && !term && !dealOnly && !isScenario;
       saleBanner.hidden = !showSaleBanner;
       saleBanner.style.display = showSaleBanner ? 'flex' : 'none';
       const saleThumbs = saleBanner.querySelector('#categorySaleThumbs');
@@ -557,7 +557,7 @@ function renderCatalog() {
     const voltmaxBadgeOverride = showSaleBanner ? { sku: 'el-1', percent: 40 } : null;
     filtered.forEach((product) => {
       const card = buildProductCard(product, template, voltmaxBadgeOverride);
-      card.dataset.source = (USE_LOCAL_SEARCH || isDemo) ? 'catalog' : 'search';
+      card.dataset.source = (USE_LOCAL_SEARCH || isScenario) ? 'catalog' : 'search';
       grid.appendChild(card);
     });
     empty.hidden = filtered.length !== 0;
@@ -608,7 +608,7 @@ function renderCart() {
 
   // data-applied-code lives on the promo field's own wrapper, not a row —
   // tag.js reads it via promoInput.closest('[data-applied-code]'), mirroring
-  // the convention demo_router.js's applyPromoOverride already established.
+  // the convention scenario_router.js's applyPromoOverride already established.
   // With up to 2 stacked codes, this is now a comma-separated list, e.g.
   // "WELCOME10,SAVE20", when 2 are applied.
   const promoFieldWrap = document.querySelector('#promoInput') && document.querySelector('#promoInput').parentElement;
@@ -854,7 +854,7 @@ function renderCheckout() {
     update();
     form.reset();
     const message = document.querySelector('#orderMessage');
-    message.innerHTML = `<div class="success-card" data-order-id="${orderId}"><span>✓</span><h2>Order confirmed!</h2><p>Your demo order <strong>#${orderId}</strong> has been placed successfully.</p><p>No payment was processed.</p><a class="button button-accent full-width" href="./orders.html">View order tracking</a><a class="button button-ghost full-width" style="margin-top:0.5rem; color: var(--navy); border: 1px solid var(--line);" href="./index.html">Continue shopping</a></div>`;
+    message.innerHTML = `<div class="success-card" data-order-id="${orderId}"><span>✓</span><h2>Order confirmed!</h2><p>Your order <strong>#${orderId}</strong> has been placed successfully.</p><p>No payment was processed.</p><a class="button button-accent full-width" href="./orders.html">View order tracking</a><a class="button button-ghost full-width" style="margin-top:0.5rem; color: var(--navy); border: 1px solid var(--line);" href="./index.html">Continue shopping</a></div>`;
     message.hidden = false;
   });
 }
@@ -1210,10 +1210,10 @@ function initSearch() {
     if (Array.from(category.options).some(o => o.value === val)) category.value = val;
   }
   form.addEventListener('submit', (event) => {
-    event.preventDefault(); const target = new URL('./category.html', location.href); if (input.value.trim()) target.searchParams.set('q', input.value.trim()); if (category?.value && category.value !== 'all') target.searchParams.set('category', category.value); // Preserve demo state in search navigation
-    const demoParams = new URLSearchParams(window.location.search);
-    if (demoParams.has('identity')) target.searchParams.set('identity', demoParams.get('identity'));
-    if (demoParams.has('member_tier')) target.searchParams.set('member_tier', demoParams.get('member_tier'));
+    event.preventDefault(); const target = new URL('./category.html', location.href); if (input.value.trim()) target.searchParams.set('q', input.value.trim()); if (category?.value && category.value !== 'all') target.searchParams.set('category', category.value); // Preserve scenario state in search navigation
+    const scenarioParams = new URLSearchParams(window.location.search);
+    if (scenarioParams.has('identity')) target.searchParams.set('identity', scenarioParams.get('identity'));
+    if (scenarioParams.has('member_tier')) target.searchParams.set('member_tier', scenarioParams.get('member_tier'));
     location.href = target.toString();
   });
 }
@@ -1225,11 +1225,11 @@ function initIdentity() {
     if (params.get('identity') === 'logged-in') {
       chip.dataset.identityState = 'recognized';
       chip.dataset.memberTier = 'plus';
-      chip.dataset.customerHash = demoCustomerHash();
+      chip.dataset.customerHash = scenarioCustomerHash();
       chip.innerHTML = '<span class="greeting">Hello, Rahul</span><strong class="account-label">Shopora Plus</strong>';
     }
 
-    // Demo helper: Clicking the chip toggles the login state
+    // Scenario helper: Clicking the chip toggles the login state
     chip.addEventListener('click', (e) => {
       e.preventDefault();
       const currentUrl = new URL(window.location);
@@ -1278,7 +1278,7 @@ function initLoyaltyChip() {
   }
 }
 
-// Helper: navigate to a URL while preserving demo state params
+// Helper: navigate to a URL while preserving scenario state params
 function navWithParams(url) {
   const current = new URLSearchParams(window.location.search);
   const target = new URL(url, window.location.origin);
@@ -1287,12 +1287,12 @@ function navWithParams(url) {
   location.href = target.toString();
 }
 function initGlobalInteractions() {
-  // Persist demo state parameters across all internal links
+  // Persist scenario state parameters across all internal links
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a');
     if (!link || !link.href || link.href.startsWith('javascript:')) return;
 
-    // Only intercept internal links to preserve demo state
+    // Only intercept internal links to preserve scenario state
     try {
       const linkUrl = new URL(link.href, window.location.origin);
       if (linkUrl.origin === window.location.origin && !link.classList.contains('account-chip')) {
@@ -1457,7 +1457,7 @@ function initOrders() {
     // Add toast interaction to buttons
     container.querySelectorAll('.track-btn, .return-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        toast('This is a demo UI. Real tracking/returns require a backend!');
+        toast('Tracking and returns are not available online yet.');
       });
     });
   };
@@ -1476,7 +1476,7 @@ function initOrders() {
 }
 
 function refreshCartViews() { if (currentPage === 'cart.html') renderCart(); if (currentPage === 'checkout.html') { location.reload(); } }
-// Demo stand-in for the delivery region a real retailer's server would resolve
+// Scenario stand-in for the delivery region a real retailer's server would resolve
 // from the visitor's request (schema v3's `region`, distinct from the page's
 // own language). This is a placeholder using the visitor's own device
 // timezone — remove this block (and nothing else) once real IP-based

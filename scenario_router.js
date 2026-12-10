@@ -1,13 +1,13 @@
-// demo_router.js — AIORA / Shopora demo scenario engine
+// scenario_router.js — AIORA / Shopora scenario scenario engine
 // Built for Pattern 1 (1.1–1.5). Verified against the REAL tag.js parsing
 // This file deliberately does NOT render identity or the loyalty chip — app.js's initIdentity() and initLoyaltyChip() already do this correctly, driven by the same ?identity=/&member_tier= URL params, using the exact attributes tag.js reads. The one exception is Scenario 1.4, whose trigger URL has no ?identity= param at all, yet still needs a recognized Plus member — forceIdentity() covers that case only.
 
 import { products } from './data/products.js?v=2';
-import { demoCustomerHash } from './data/customer.js';
+import { scenarioCustomerHash } from './data/customer.js';
 // versioned separately from this file's own <script> tag ?v= — bump this
-// whenever demo_scenarios.js content changes, so edits can't get stuck
+// whenever scenario_list.js content changes, so edits can't get stuck
 // behind a stale cached copy.
-import { demoScenarios } from './data/demo_scenarios.js?v=37';
+import { scenarioList } from './data/scenario_list.js?v=37';
 
 function money(n) {
     return '$' + Number(n).toFixed(2);
@@ -15,26 +15,26 @@ function money(n) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
-    const demoSlug = params.get('demo');
-    if (!demoSlug) return; // No demo param — real Shopora runs untouched.
+    const scenarioSlug = params.get('scenario');
+    if (!scenarioSlug) return; // No scenario param — real Shopora runs untouched.
 
-    console.warn(`[AIORA DEMO] Applying scenario: ${demoSlug}`);
+    console.warn(`[AIORA SCENARIO] Applying scenario: ${scenarioSlug}`);
 
-    // demoScenarios is a static import (resolved at script-load time, no
+    // scenarioList is a static import (resolved at script-load time, no
     // network round trip) rather than a fetch() of the JSON file — that
     // round trip used to be exactly the kind of delay that let tag.js's
     // DOM-settle extraction fire before our override had landed.
-    const scenario = demoScenarios[demoSlug];
+    const scenario = scenarioList[scenarioSlug];
 
     if (!scenario) {
-        console.warn(`[AIORA DEMO] Unknown scenario slug: "${demoSlug}"`);
-        window.__AIORA_DEMO_READY__ = true;
+        console.warn(`[AIORA SCENARIO] Unknown scenario slug: "${scenarioSlug}"`);
+        window.__AIORA_SCENARIO_READY__ = true;
         return;
     }
 
     const currentPageType = document.body.dataset.pageType;
     if (scenario.target_page && scenario.target_page !== currentPageType) {
-        window.__AIORA_DEMO_READY__ = true;
+        window.__AIORA_SCENARIO_READY__ = true;
         return;
     }
 
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // tag.js (see its waitForHydration) holds off extracting the page,
-    // whenever a ?demo= param is present, until this flag is true — so it
+    // whenever a ?scenario= param is present, until this flag is true — so it
     // never captures mid-override regardless of which scenario/page is
     // active. Most overrides below are synchronous, but scenario.pdp isn't
     // (waitForRealPdpHero can take up to its own maxWaitMs), so the flag is
@@ -52,17 +52,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let pendingAsync = 0;
     function markAsyncDone() {
         pendingAsync--;
-        if (pendingAsync <= 0) window.__AIORA_DEMO_READY__ = true;
+        if (pendingAsync <= 0) window.__AIORA_SCENARIO_READY__ = true;
     }
 
     if (scenario.hideSections) hideSections(scenario.hideSections);      // Pattern 2 (2.1)
     if (scenario.cart) {
-        renderCart(scenario.cart, demoSlug);
+        renderCart(scenario.cart, scenarioSlug);
         // app.js's own 'storage' listener re-renders the REAL (persisted,
-        // still empty in demo mode) cart whenever localStorage changes in
+        // still empty in scenario mode) cart whenever localStorage changes in
         // another same-site tab — which silently wipes this override. Redraw
-        // it if that happens, so switching tabs mid-demo doesn't blank the cart.
-        window.addEventListener('storage', () => renderCart(scenario.cart, demoSlug));
+        // it if that happens, so switching tabs mid-scenario doesn't blank the cart.
+        window.addEventListener('storage', () => renderCart(scenario.cart, scenarioSlug));
     }
     if (scenario.cartRecommendations) renderCartRecommendations(scenario.cartRecommendations);  // Pattern 3 (3.4)
     if (scenario.checkout) renderCheckoutOverride(scenario.checkout);  // Pattern 4 (4.3)
@@ -101,47 +101,47 @@ document.addEventListener('DOMContentLoaded', () => {
     // — it targets tiles by [data-product-id], which must already exist.
     if (scenario.tiles) applyTileOverrides(scenario.tiles);  // Pattern 3+, 4.1
     if (scenario.clickThrough) attachClickThrough(scenario.clickThrough);  // Pattern 4 (4.1)
-    if (scenario.carryDemoForward || scenario.navOverrides) {
-        attachDemoNavRouting(demoSlug, scenario.navOverrides, scenario.carryDemoForward);  // Pattern 5 (5.1)
+    if (scenario.carryScenarioForward || scenario.navOverrides) {
+        attachScenarioNavRouting(scenarioSlug, scenario.navOverrides, scenario.carryScenarioForward);  // Pattern 5 (5.1)
     }
 
-    if (pendingAsync === 0) window.__AIORA_DEMO_READY__ = true;
+    if (pendingAsync === 0) window.__AIORA_SCENARIO_READY__ = true;
 });
 
 // Pattern 5 (5.1): app.js's own global click handler already carries
 // ?identity=/&member_tier= forward on internal links (see initGlobalInteractions
-// in app.js), but never ?demo= — so navigating off this page via a plain
+// in app.js), but never ?scenario= — so navigating off this page via a plain
 // link (Orders, Wishlist, ...) silently drops back into real-site mode,
 // which breaks the "recognized everywhere except cart" story this scenario
-// needs. This carries the CURRENT demo slug forward on every internal link
+// needs. This carries the CURRENT scenario slug forward on every internal link
 // click (in addition to identity/member_tier, replicating app.js's own
 // behavior since stopImmediatePropagation prevents its handler from also
 // firing), except for links matching `overrides` — those jump to an
 // explicit, different destination instead (Pattern 5.1's Cart link, which
 // must lose identity entirely, not carry it forward).
-function attachDemoNavRouting(demoSlug, overrides, carryForward) {
-    console.warn('[AIORA DEMO] attachDemoNavRouting armed. overrides =', overrides, 'carryForward =', carryForward);
+function attachScenarioNavRouting(scenarioSlug, overrides, carryForward) {
+    console.warn('[AIORA SCENARIO] attachScenarioNavRouting armed. overrides =', overrides, 'carryForward =', carryForward);
     document.addEventListener('click', (e) => {
         const link = e.target.closest('a');
         if (!link || !link.href) return;
-        console.warn('[AIORA DEMO] nav-routing saw click on link:', link.href, 'classList =', link.className);
+        console.warn('[AIORA SCENARIO] nav-routing saw click on link:', link.href, 'classList =', link.className);
         const override = (overrides || []).find(o => link.closest(o.selector));
         if (override) {
-            console.warn('[AIORA DEMO] nav-routing: override matched ->', override.destination);
+            console.warn('[AIORA SCENARIO] nav-routing: override matched ->', override.destination);
             e.preventDefault();
             e.stopImmediatePropagation();
             window.location.href = override.destination;
             return;
         }
-        if (!carryForward) { console.warn('[AIORA DEMO] nav-routing: no override, carryForward is off, letting it pass through.'); return; }
+        if (!carryForward) { console.warn('[AIORA SCENARIO] nav-routing: no override, carryForward is off, letting it pass through.'); return; }
         let url;
-        try { url = new URL(link.href, window.location.origin); } catch (err) { console.warn('[AIORA DEMO] nav-routing: URL parse failed', err); return; }
-        if (url.origin !== window.location.origin) { console.warn('[AIORA DEMO] nav-routing: external origin, ignoring.'); return; }
+        try { url = new URL(link.href, window.location.origin); } catch (err) { console.warn('[AIORA SCENARIO] nav-routing: URL parse failed', err); return; }
+        if (url.origin !== window.location.origin) { console.warn('[AIORA SCENARIO] nav-routing: external origin, ignoring.'); return; }
         const current = new URLSearchParams(window.location.search);
         if (current.has('identity')) url.searchParams.set('identity', current.get('identity'));
         if (current.has('member_tier')) url.searchParams.set('member_tier', current.get('member_tier'));
-        url.searchParams.set('demo', demoSlug);
-        console.warn('[AIORA DEMO] nav-routing: carrying forward ->', url.toString());
+        url.searchParams.set('scenario', scenarioSlug);
+        console.warn('[AIORA SCENARIO] nav-routing: carrying forward ->', url.toString());
         e.preventDefault();
         e.stopImmediatePropagation();
         window.location.href = url.toString();
@@ -149,9 +149,9 @@ function attachDemoNavRouting(demoSlug, overrides, carryForward) {
 }
 
 // Generic click-through override: while this scenario is active, clicking
-// a product tile navigates to that tile's own SKU on the destination demo
-// slug (./pdp.html?sku=<clicked-sku>&demo=<destinationSlug>) instead of
-// app.js's default ?id=<sku> link with no demo param.
+// a product tile navigates to that tile's own SKU on the destination scenario
+// slug (./pdp.html?sku=<clicked-sku>&scenario=<destinationSlug>) instead of
+// app.js's default ?id=<sku> link with no scenario param.
 //
 // config.skus (optional): if given, only tiles whose sku is in this list
 // are click-through'd — every other tile falls through to app.js's real,
@@ -173,7 +173,7 @@ function attachDemoNavRouting(demoSlug, overrides, carryForward) {
 // stored element reference), so it keeps working even if the grid re-renders
 // after this listener is attached.
 function attachClickThrough(config) {
-    console.warn(`[AIORA DEMO] click-through armed -> ${config.skus ? config.skus.join(',') : 'any'} tile(s) redirect to ?sku=<sku>&demo=${config.destinationSlug}`);
+    console.warn(`[AIORA SCENARIO] click-through armed -> ${config.skus ? config.skus.join(',') : 'any'} tile(s) redirect to ?sku=<sku>&scenario=${config.destinationSlug}`);
     window.addEventListener('click', (e) => {
         const card = e.target.closest('[data-product-id]');
         if (!card) return;
@@ -181,8 +181,8 @@ function attachClickThrough(config) {
         const sku = card.dataset.productId;
         if (!sku) return;
         if (config.skus && !config.skus.includes(sku)) return;
-        const destination = `./pdp.html?sku=${encodeURIComponent(sku)}&demo=${encodeURIComponent(config.destinationSlug)}`;
-        console.warn(`[AIORA DEMO] click-through firing for sku="${sku}" -> ${destination}`);
+        const destination = `./pdp.html?sku=${encodeURIComponent(sku)}&scenario=${encodeURIComponent(config.destinationSlug)}`;
+        console.warn(`[AIORA SCENARIO] click-through firing for sku="${sku}" -> ${destination}`);
         e.preventDefault();
         e.stopImmediatePropagation();
         window.location.href = destination;
@@ -199,7 +199,7 @@ function forceIdentity(identity) {
     if (chip) {
         chip.dataset.identityState = identity.state;
         if (identity.tier) chip.dataset.memberTier = identity.tier;
-        chip.dataset.customerHash = demoCustomerHash();
+        chip.dataset.customerHash = scenarioCustomerHash();
         chip.innerHTML = '<span class="greeting">Hello, Rahul</span><strong class="account-label">Shopora Plus</strong>';
     }
     if (identity.tier === 'plus') {
@@ -243,7 +243,7 @@ function renderFeaturedSectionHeading(text) {
 }
 
 // =====================================================================
-// PROMO MODULE — Pattern 4 (4.4/4.5). Injects a new, demo-only promo
+// PROMO MODULE — Pattern 4 (4.4/4.5). Injects a new, scenario-only promo
 // banner on the homepage right after the hero (no real element like this
 // exists in Shopora's markup). Class "promo-banner" is exactly what
 // tag.js's existing FIELD_SEL.promoBanner selector already scans, and
@@ -254,7 +254,7 @@ function renderFeaturedSectionHeading(text) {
 function renderPromoModule(promo) {
     const hero = document.querySelector('.hero');
     if (!hero) {
-        console.error('[AIORA DEMO] .hero not found on this page.');
+        console.error('[AIORA SCENARIO] .hero not found on this page.');
         return;
     }
     // Wrapped in the same <section class="section"> every other homepage
@@ -296,7 +296,7 @@ function renderPromoModule(promo) {
 // own extractAvailability() treats a disabled add-to-cart button as an
 // out-of-stock signal, which would falsely mark every real, in-stock tile
 // on the page as out-of-stock in the payload. Blocking the click in the
-// capturing phase (same pattern as attachClickThrough/attachDemoNavRouting)
+// capturing phase (same pattern as attachClickThrough/attachScenarioNavRouting)
 // gets the same "nothing happens" result without corrupting that signal.
 function disableAddToCart() {
     document.addEventListener('click', (e) => {
@@ -318,7 +318,7 @@ function disableAddToCart() {
 // but still caught in the payload, which is the more interesting story.
 
 // Pattern 5 (5.2): checkout.html has no real "join the loyalty program"
-// prompt module anywhere — this injects a demo-only one into the order
+// prompt module anywhere — this injects a scenario-only one into the order
 // summary sidebar, deliberately carrying its OWN data-identity-state
 // ('guest') independent of whatever the header chip says, so the two
 // components can visibly disagree about the shopper's identity on the same
@@ -349,7 +349,7 @@ function overrideCartBadge(count) {
 
 // Pattern 5 (5.4): same idea as overrideCartBadge above, but for the header
 // wishlist icon — homepage needs to show "3" (staged; real wishlist storage
-// is empty in demo mode) so clicking through to the real, genuinely empty
+// is empty in scenario mode) so clicking through to the real, genuinely empty
 // category.html?wishlist=true view is a visible contradiction.
 function overrideWishlistBadge(count) {
     document.querySelectorAll('[data-wishlist-count]').forEach(node => {
@@ -366,7 +366,7 @@ function overrideWishlistBadge(count) {
 function renderDealOfDayOverride(sku) {
     const product = products.find(p => p.id === sku);
     if (!product) {
-        console.error(`[AIORA DEMO] Unknown SKU "${sku}" for dealOfDayOverride — check products.js`);
+        console.error(`[AIORA SCENARIO] Unknown SKU "${sku}" for dealOfDayOverride — check products.js`);
         return;
     }
     const card = document.querySelector('.hero-deal-card');
@@ -389,7 +389,7 @@ function renderDealOfDayOverride(sku) {
 function renderNewsletterOverride(newsletter) {
     const section = document.querySelector('.newsletter');
     if (!section) {
-        console.error('[AIORA DEMO] .newsletter section not found on this page.');
+        console.error('[AIORA SCENARIO] .newsletter section not found on this page.');
         return;
     }
     if (newsletter.claim_percent != null) section.dataset.claimPercent = newsletter.claim_percent;
@@ -405,10 +405,10 @@ function renderNewsletterOverride(newsletter) {
 // markup app.js's own renderCart() produces and the REAL element IDs
 // verified in cart.html.
 // =====================================================================
-function renderCart(cart, demoSlug) {
+function renderCart(cart, scenarioSlug) {
     const itemsEl = document.querySelector('#cartItems');
     if (!itemsEl) {
-        console.error('[AIORA DEMO] #cartItems not found on this page.');
+        console.error('[AIORA SCENARIO] #cartItems not found on this page.');
         return;
     }
 
@@ -420,7 +420,7 @@ function renderCart(cart, demoSlug) {
     const resolvedItems = cart.items.map(({ sku, qty, note, price: priceOverride }) => {
         const product = products.find(p => p.id === sku);
         if (!product) {
-            console.error(`[AIORA DEMO] Unknown SKU "${sku}" — check products.js`);
+            console.error(`[AIORA SCENARIO] Unknown SKU "${sku}" — check products.js`);
             return { sku, qty, note, name: sku, price: 0, lineTotal: 0 };
         }
         const price = priceOverride != null ? priceOverride : product.price;
@@ -490,7 +490,7 @@ function renderCart(cart, demoSlug) {
 
     itemsEl.innerHTML = resolvedItems.map(item => {
         // Mirrors app.js's own applyVisual() sprite-positioning logic, so
-        // the demo cart shows the same product image as the real cart.
+        // the scenario cart shows the same product image as the real cart.
         const spriteIndex = Math.max(0, Number(item.sku.split('-')[1]) - 1);
         const spriteX = (spriteIndex % 5) * 25 + '%';
         const spriteY = Math.floor(spriteIndex / 5) * 50 + '%';
@@ -527,21 +527,21 @@ function renderCart(cart, demoSlug) {
     // This also gives a real per-unit price a place to exist in the DOM,
     // since cart rows themselves only ever show the line total.
     /* we need to add attr. here , app.js and tag.js as well
-    const existingBreakdown = document.querySelector('[data-demo-qty-breakdown]');
+    const existingBreakdown = document.querySelector('[data-scenario-qty-breakdown]');
     if (existingBreakdown) existingBreakdown.remove();
     if (resolvedItems.length === 1 && resolvedItems[0].qty > 1) {
         const only = resolvedItems[0];
         const itemsLabel = document.querySelector('#summaryItems')?.parentElement;
         if (itemsLabel) {
-            itemsLabel.insertAdjacentHTML('beforeend', ` <small data-demo-qty-breakdown style="color:var(--muted);font-weight:500;">(${only.qty} × ${money(only.price)} = ${money(only.lineTotal)})</small>`);
+            itemsLabel.insertAdjacentHTML('beforeend', ` <small data-scenario-qty-breakdown style="color:var(--muted);font-weight:500;">(${only.qty} × ${money(only.price)} = ${money(only.lineTotal)})</small>`);
         }
     }*/
     if (cart.shipping_label !== undefined) set('#summaryDelivery', cart.shipping_label);
 
     // app.js's #shippingProgress banner is computed off the real (leftover)
-    // cart subtotal, not this demo's data — it can claim "FREE delivery
+    // cart subtotal, not this scenario's data — it can claim "FREE delivery
     // unlocked" while the summary panel charges for delivery. Override it so
-    // the banner agrees with what the demo actually shows.
+    // the banner agrees with what the scenario actually shows.
     const shippingProgress = document.querySelector('#shippingProgress');
     if (shippingProgress) {
         const FREE_DELIVERY_MIN = 35; // mirrors app.js's own threshold
@@ -574,13 +574,13 @@ function renderCart(cart, demoSlug) {
     // BUG FOUND AND FIXED (2026-10-01): tag.js's cart_id field (signals.t2.cart_id)
     // only ever comes from app.js's real syncCartId(), which keys off the REAL,
     // localStorage-backed cart — this override never touches that storage, so
-    // document.body.dataset.cartId was never set at all on any demo cart page,
+    // document.body.dataset.cartId was never set at all on any scenario cart page,
     // confirmed live against real traffic (healthy cart pages carry a real
-    // cart_id; every demo cart page carried none). Fixed by setting the same
+    // cart_id; every scenario cart page carried none). Fixed by setting the same
     // attribute here — but deterministically, from the scenario's own slug,
-    // not Date.now()+Math.random() like the real one: a demo must produce the
+    // not Date.now()+Math.random() like the real one: a scenario must produce the
     // exact same payload on every reload, not a fresh random id each time.
-    if (itemCount > 0 && demoSlug) document.body.dataset.cartId = 'demo_' + demoSlug;
+    if (itemCount > 0 && scenarioSlug) document.body.dataset.cartId = 'scenario_' + scenarioSlug;
     else delete document.body.dataset.cartId;
 
     renderSavingsBreakdown(components);
@@ -604,7 +604,7 @@ function applyPromoOverride(promo) {
 
     // BUG FOUND AND FIXED (2026-10-01): this used to fake 'rejected' by
     // setting data-promo-state="rejected" — a value the REAL site never
-    // sets under any circumstance (only this demo invented it), while never
+    // sets under any circumstance (only this scenario invented it), while never
     // touching data-promo-result/data-attempted-code, the actual attributes
     // tag.js's code_rejected/code_entered extraction depends on (see app.js's
     // real showPromoRejected()). Screen said "rejected", payload data said
@@ -612,7 +612,7 @@ function applyPromoOverride(promo) {
     // RE-SENDS a fresh full payload after a promo click (the click handler's
     // own waitForIdle(onIdleReady) call, tag.js ~line 3457) — so nothing
     // needs to be faked at all here. app.js's applyPromo() now has its own
-    // demo-gated branch (see app.js) that genuinely rejects this exact code
+    // scenario-gated branch (see app.js) that genuinely rejects this exact code
     // only on this exact scenario URL — a real click on the real Apply
     // button runs the real rejection path for real, which writes its own
     // correct attributes and triggers that real re-send. Just pre-fill the
@@ -666,7 +666,7 @@ function applyPromoOverride(promo) {
 function renderCheckoutOverride(checkout) {
     const itemsEl = document.querySelector('#checkoutItems');
     if (!itemsEl) {
-        console.error('[AIORA DEMO] #checkoutItems not found on this page.');
+        console.error('[AIORA SCENARIO] #checkoutItems not found on this page.');
         return;
     }
 
@@ -690,7 +690,7 @@ function renderCheckoutOverride(checkout) {
     const resolvedItems = (checkout.items || []).map(({ sku, qty }) => {
         const product = products.find(p => p.id === sku);
         if (!product) {
-            console.error(`[AIORA DEMO] Unknown SKU "${sku}" — check products.js`);
+            console.error(`[AIORA SCENARIO] Unknown SKU "${sku}" — check products.js`);
             return { sku, qty, name: sku, category: 'electronics', lineTotal: 0 };
         }
         return { sku, qty, name: product.name, category: product.category, lineTotal: +(product.price * qty).toFixed(2) };
@@ -718,7 +718,7 @@ function renderCheckoutOverride(checkout) {
     // checkout.html's real summary now has an "Items (N)" row (#checkoutItemsRow,
     // holding #checkoutItemCount + #checkoutListTotal) as well as #checkoutSubtotal
     // — app.js's own renderCheckout() sets both list-price fields to the same
-    // value (this demo path stages plain product.price items, no markdown data),
+    // value (this scenario path stages plain product.price items, no markdown data),
     // and per its own convention #checkoutItemsRow/#checkoutSavingsRow stay
     // visible whenever the cart has items (they only hide on a genuinely empty
     // cart) — hiding the Items row unconditionally, as this used to, drops a
@@ -755,9 +755,9 @@ function renderCheckoutOverride(checkout) {
 }
 
 function renderSavingsBreakdown(components) {
-    document.querySelectorAll('[data-demo-savings-row]').forEach(el => el.remove());
+    document.querySelectorAll('[data-scenario-savings-row]').forEach(el => el.remove());
 
-    // Whenever a demo cart override is active, it's authoritative over the
+    // Whenever a scenario cart override is active, it's authoritative over the
     // cart summary — always strip the real Shopora Plus member-discount row
     // app.js may have auto-injected (#plusMemberRow/#coPlusMemberRow),
     // regardless of whether this override includes its own loyalty line.
@@ -773,18 +773,18 @@ function renderSavingsBreakdown(components) {
 
     // Same reasoning as the Plus row above: app.js's real renderCart() runs
     // first and populates/shows #markdownRow from whatever is genuinely in
-    // the browser's real cart (independent of this demo override). Left
+    // the browser's real cart (independent of this scenario override). Left
     // alone, that produces a real markdown line sitting next to this
     // function's own synthetic "markdown" component row for the same or a
     // different amount — a visible duplicate. Hidden (not removed) since,
     // unlike the Plus row, #markdownRow is real static markup this page
-    // still needs on a future non-demo render.
+    // still needs on a future non-scenario render.
     const realMarkdownRow = document.querySelector('#markdownRow');
     if (realMarkdownRow) { realMarkdownRow.style.display = 'none'; realMarkdownRow.hidden = true; delete realMarkdownRow.dataset.discountType; }
 
     const totalRow = document.querySelector('#summaryTotal')?.closest('.summary-row');
     if (!totalRow) {
-        console.warn('[AIORA DEMO] Could not find the total row to insert savings breakdown before.');
+        console.warn('[AIORA SCENARIO] Could not find the total row to insert savings breakdown before.');
         return;
     }
     // The real static order is: [savings-breakdown] → Total savings →
@@ -805,7 +805,7 @@ function renderSavingsBreakdown(components) {
         savingsDisplay = document.createElement('div');
         savingsDisplay.className = 'savings-display';
         savingsDisplay.style.display = 'contents';
-        savingsDisplay.dataset.demoSavingsRow = 'true';
+        savingsDisplay.dataset.scenarioSavingsRow = 'true';
         shippingRow.before(savingsDisplay);
     } else {
         savingsDisplay.innerHTML = '';
@@ -835,7 +835,7 @@ function renderSavingsBreakdown(components) {
                 // Real classes tag.js actually reads, plus the spec's
                 // literal .savings-component class.
                 promoRow.classList.add('savings-component', 'cart-discount', 'promo-applied');
-                promoRow.dataset.demoSavingsRow = 'true';
+                promoRow.dataset.scenarioSavingsRow = 'true';
                 promoRow.dataset.discountType = c.type;
                 promoRow.dataset.componentType = c.type;
                 promoRow.dataset.amount = c.amount.toFixed(2);
@@ -858,7 +858,7 @@ function renderSavingsBreakdown(components) {
         else cls = 'discount-line'; // markdown / sale — visible, but not a "promotion"
         const row = document.createElement('div');
         row.className = `summary-row savings savings-component ${cls}`;
-        row.dataset.demoSavingsRow = 'true';
+        row.dataset.scenarioSavingsRow = 'true';
         row.dataset.discountType = c.type; // real: matches [data-discount-type]
         // data-component-type / data-amount: not read by tag.js today, kept for
         // forward compatibility with the intended future contract.
@@ -892,7 +892,7 @@ function renderSavingsBreakdown(components) {
 function renderHeroOverride(hero) {
     const heroSection = document.querySelector('.hero');
     if (!heroSection) {
-        console.error('[AIORA DEMO] .hero section not found on this page.');
+        console.error('[AIORA SCENARIO] .hero section not found on this page.');
         return;
     }
     heroSection.dataset.moduleType = 'hero';
@@ -937,14 +937,14 @@ function renderFeaturedTiles(skus) {
     const grid = document.querySelector('#featuredGrid');
     const template = document.querySelector('#productCardTemplate');
     if (!grid || !template) {
-        console.error('[AIORA DEMO] #featuredGrid or #productCardTemplate not found.');
+        console.error('[AIORA SCENARIO] #featuredGrid or #productCardTemplate not found.');
         return;
     }
     grid.innerHTML = '';
     skus.forEach(sku => {
         const product = products.find(p => p.id === sku);
         if (!product) {
-            console.error(`[AIORA DEMO] Unknown SKU "${sku}" — check products.js`);
+            console.error(`[AIORA SCENARIO] Unknown SKU "${sku}" — check products.js`);
             return;
         }
         const card = template.content.firstElementChild.cloneNode(true);
@@ -987,14 +987,14 @@ function renderCategoryTiles(skus) {
     const grid = document.querySelector('#catalogGrid');
     const template = document.querySelector('#productCardTemplate');
     if (!grid || !template) {
-        console.error('[AIORA DEMO] #catalogGrid or #productCardTemplate not found.');
+        console.error('[AIORA SCENARIO] #catalogGrid or #productCardTemplate not found.');
         return;
     }
     grid.innerHTML = '';
     skus.forEach(sku => {
         const product = products.find(p => p.id === sku);
         if (!product) {
-            console.error(`[AIORA DEMO] Unknown SKU "${sku}" — check products.js`);
+            console.error(`[AIORA SCENARIO] Unknown SKU "${sku}" — check products.js`);
             return;
         }
         const card = template.content.firstElementChild.cloneNode(true);
@@ -1041,10 +1041,10 @@ function renderCategoryTiles(skus) {
 
 // =====================================================================
 // SEARCH RESULTS — Pattern 3 (3.3). search.html doesn't exist as a real
-// Shopora page (no real search backend) — it's a demo-only destination
+// Shopora page (no real search backend) — it's a scenario-only destination
 // that only ever renders through this override. Each tile entry may be a
 // real SKU (looked up in products.js for accurate name/price/rating) or a
-// fully ad-hoc object for catalog-only demo variants (e.g. "PulseTune
+// fully ad-hoc object for catalog-only scenario variants (e.g. "PulseTune
 // Sport Earbuds") that don't exist as real products.
 // =====================================================================
 function renderSearchResults(config) {
@@ -1054,7 +1054,7 @@ function renderSearchResults(config) {
     const grid = document.querySelector('#searchGrid');
     const template = document.querySelector('#productCardTemplate');
     if (!grid || !template) {
-        console.error('[AIORA DEMO] #searchGrid or #productCardTemplate not found.');
+        console.error('[AIORA SCENARIO] #searchGrid or #productCardTemplate not found.');
         return;
     }
     grid.innerHTML = '';
@@ -1109,7 +1109,7 @@ function renderCartRecommendations(config) {
     const grid = document.querySelector('#recommendedGrid');
     const template = document.querySelector('#productCardTemplate');
     if (!grid || !template) {
-        console.error('[AIORA DEMO] #recommendedGrid or #productCardTemplate not found.');
+        console.error('[AIORA SCENARIO] #recommendedGrid or #productCardTemplate not found.');
         return;
     }
     grid.innerHTML = '';
@@ -1156,7 +1156,7 @@ function renderCartRecommendations(config) {
 function renderClaims(claims) {
     claims.forEach(claim => {
         const el = document.querySelector(`[data-module-id="${claim.moduleId}"]`);
-        if (!el) return console.warn(`[AIORA DEMO] Claim target not found: ${claim.moduleId}`);
+        if (!el) return console.warn(`[AIORA SCENARIO] Claim target not found: ${claim.moduleId}`);
         if (claim.percent != null) el.dataset.claimPercent = claim.percent;
         if (claim.amount != null) el.dataset.claimAmount = claim.amount;
         if (claim.threshold != null) el.dataset.claimThreshold = claim.threshold;
@@ -1229,9 +1229,9 @@ function applyTileOverrides(tiles) {
     // 4.1: overrides a tile's visible discount badge text (e.g. "17% OFF" ->
     // "25% OFF") and, optionally, its displayed price — so the category tile
     // is internally consistent (badge % actually matches the price shown).
-    // The coordination failure this demo captures isn't badge-vs-price on
+    // The coordination failure this scenario captures isn't badge-vs-price on
     // the same tile; it's this genuinely-25%-off category price vs. the
-    // worse price the PDP page (a different demo slug) actually charges.
+    // worse price the PDP page (a different scenario slug) actually charges.
     (tiles.discountOverrides || []).forEach(({ sku, badge, price }) => {
         const card = document.querySelector(`[data-product-id="${sku}"]`);
         if (!card) return;
@@ -1262,17 +1262,17 @@ function applyTileOverrides(tiles) {
 function renderCategoryBanner(banner) {
     const heading = document.querySelector('.catalog-heading');
     if (!heading) {
-        console.error('[AIORA DEMO] .catalog-heading not found on this page.');
+        console.error('[AIORA SCENARIO] .catalog-heading not found on this page.');
         return;
     }
-    let bannerEl = document.querySelector('[data-demo-banner]');
+    let bannerEl = document.querySelector('[data-scenario-banner]');
     if (!bannerEl) {
         bannerEl = document.createElement('div');
         // .promo-banner + .promo-tech reuse the homepage's own polished
         // gradient-banner styling (same classes as "Smart tech. Smarter
         // prices.") instead of an unstyled div — free, on-brand visuals.
         bannerEl.className = 'promo-banner promo-tech';
-        bannerEl.dataset.demoBanner = 'true';
+        bannerEl.dataset.scenarioBanner = 'true';
         // Inserted INSIDE .catalog-heading, between the text block and the
         // "Filters & sort" button — sits beside the heading on the same
         // row, not as a block below it. align-self overrides the parent's
@@ -1328,7 +1328,7 @@ function renderCategoryBanner(banner) {
 
 // pdp.html ships with a static placeholder #hero (data-sku="FAKE-123")
 // that app.js's renderPDP() replaces with the real product once it finishes
-// (which may be async, e.g. a Supabase fetch). Now that demo_router.js no
+// (which may be async, e.g. a Supabase fetch). Now that scenario_router.js no
 // longer waits on its own network fetch, it can otherwise run its PDP
 // override BEFORE that replacement happens — the override would land on
 // the placeholder and then get wiped out when app.js's real markup swaps
@@ -1348,7 +1348,7 @@ function waitForRealPdpHero(callback, maxWaitMs = 3000) {
     observer.observe(document.querySelector('main') || document.body, { childList: true, subtree: true, attributes: true });
     const fallback = setTimeout(() => {
         observer.disconnect();
-        console.warn('[AIORA DEMO] waitForRealPdpHero: gave up waiting, applying override anyway.');
+        console.warn('[AIORA SCENARIO] waitForRealPdpHero: gave up waiting, applying override anyway.');
         callback();
     }, maxWaitMs);
 }
@@ -1362,7 +1362,7 @@ function waitForRealPdpHero(callback, maxWaitMs = 3000) {
 function renderPdpOverride(pdp) {
     const hero = document.querySelector('#hero');
     if (!hero) {
-        console.error('[AIORA DEMO] #hero not found on this page.');
+        console.error('[AIORA SCENARIO] #hero not found on this page.');
         return;
     }
     const priceEl = hero.querySelector('.price-stack .price, .price-stack strong, .price');
@@ -1376,7 +1376,7 @@ function renderPdpOverride(pdp) {
     if (addToCartPriceEl && pdp.price != null) addToCartPriceEl.textContent = money(pdp.price);
 
     if (pdp.exclusionNote) {
-        // Real-plausible class name (not a demo-only data attribute) so
+        // Real-plausible class name (not a scenario-only data attribute) so
         // tag.js's buildTile() can read this as a genuine price-adjacent
         // disclosure — the "why this price differs" text a scanner needs
         // to correlate against a claim made elsewhere (e.g. a category

@@ -305,10 +305,10 @@
 .sprite-home { background-image: url('./assets/catalog/sprite-home.png') !important; background-size: 510% 306% !important; }
 .sprite-books { background-image: url('./assets/catalog/sprite-books.png') !important; background-size: 510% 306% !important; }
 
-/* Added for demo spec 2.4.1 */
+/* Added for scenario spec 2.4.1 */
 .account-nav .account-label { font-weight: 800; }
 
-/* Added for demo spec 2.4.2 */
+/* Added for scenario spec 2.4.2 */
 .loyalty-chip {
   display: inline-flex;
   align-items: center;

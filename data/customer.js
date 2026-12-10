@@ -1,11 +1,11 @@
-// Demo customer identity, hashed the way a retailer would before it reaches the page.
+// Scenario customer identity, hashed the way a retailer would before it reaches the page.
 // The account id and salt stay in this file; only the hash is put on the page
 // (data-customer-hash), and tag.js reports that hash, never an account number.
 
-const DEMO_ACCOUNT_ID = 'CUST-100482';
-const HASH_SALT = 'shopora-demo-salt';
+const SCENARIO_ACCOUNT_ID = 'CUST-100482';
+const HASH_SALT = 'shopora-scenario-salt';
 
-// cyrb53: a fast 53-bit string hash (not cryptographic — fine for a demo identity).
+// cyrb53: a fast 53-bit string hash (not cryptographic — fine for a scenario identity).
 function cyrb53(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < str.length; i++) {
@@ -19,6 +19,6 @@ function cyrb53(str) {
 }
 
 // Stable for the same customer on every visit; a guest never gets one.
-export function demoCustomerHash() {
-  return 'c_' + cyrb53(HASH_SALT + ':' + DEMO_ACCOUNT_ID).toString(16).padStart(14, '0');
+export function scenarioCustomerHash() {
+  return 'c_' + cyrb53(HASH_SALT + ':' + SCENARIO_ACCOUNT_ID).toString(16).padStart(14, '0');
 }

@@ -655,7 +655,7 @@
 
   <footer class="note">
     Reads directly from Supabase's <code>events</code> table via Realtime — no data leaves your project. This page is
-    unauthenticated; don't put anything sensitive through the demo while it's shared.
+    unauthenticated; don't put anything sensitive through it while it's shared.
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -718,10 +718,10 @@
         return pageType;
       }
 
-      // Maps data/demo_scenarios.js slugs to the pattern/scenario numbers used
-      // in the team-facing walkthrough, so a shared demo URL is instantly
+      // Maps data/scenario_list.js slugs to the pattern/scenario numbers used
+      // in the team-facing walkthrough, so a shared scenario URL is instantly
       // recognizable instead of just being an opaque slug. Update this map
-      // whenever a new scenario is added to demo_scenarios.js.
+      // whenever a new scenario is added to scenario_list.js.
       const SCENARIO_LABELS = {
         'stacked-discounts': 'S-1.1',
         'shipping-threshold-broken': 'S-1.2',
@@ -758,19 +758,19 @@
         'member-pricing-missing': 'S-5.5'
       };
 
-      // Only returns something when ?demo=... is actually present in the
-      // page URL — normal, non-demo page visits get no badge at all.
+      // Only returns something when ?scenario=... is actually present in the
+      // page URL — normal, non-scenario page visits get no badge at all.
       function scenarioBadge(pageUrl) {
         if (!pageUrl) return null;
         let slug;
         try {
-          slug = new URL(pageUrl).searchParams.get('demo');
+          slug = new URL(pageUrl).searchParams.get('scenario');
         } catch (e) {
-          const m = pageUrl.match(/[?&]demo=([^&]+)/);
+          const m = pageUrl.match(/[?&]scenario=([^&]+)/);
           slug = m ? decodeURIComponent(m[1]) : null;
         }
         if (!slug) return null;
-        return SCENARIO_LABELS[slug] || ('DEMO: ' + slug);
+        return SCENARIO_LABELS[slug] || ('SCENARIO: ' + slug);
       }
 
       function buildSignalBadges(payload) {

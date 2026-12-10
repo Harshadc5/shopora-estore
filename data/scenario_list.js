@@ -1,10 +1,10 @@
-// demo_scenarios.js — same content as demo_scenarios.json, but as a static
+// scenario_list.js — same content as scenario_list.json, but as a static
 // ES module import instead of a fetch(). Importing resolves synchronously
 // at script-load time (no network round trip + JSON.parse), which matters
 // because tag.js's DOM-settle extraction can fire in the gap between
-// app.js's real render and demo_router.js's override landing — every bit of
-// latency here widens that race window. See demo_router.js's boot logic.
-export const demoScenarios = {
+// app.js's real render and scenario_router.js's override landing — every bit of
+// latency here widens that race window. See scenario_router.js's boot logic.
+export const scenarioList = {
     "stacked-discounts": {
         "target_page": "cart",
         "cart": {
@@ -304,7 +304,7 @@ export const demoScenarios = {
     // tiles being PulseTune (80%). Only 4 PulseTune SKUs exist in the real
     // catalog (el-2, el-3, el-5, el-8) — the spec calls for 5 real +
     // 3 fabricated, but the real catalog only has 4 PulseTune products, so
-    // this uses 4 real + 4 fabricated demo-only variants to reach the same
+    // this uses 4 real + 4 fabricated scenario-only variants to reach the same
     // 8-of-10 concentration the scenario is actually about. The other 2
     // tiles (VoltMax Gaming Headset, StreamHub Bluetooth Speaker) are also
     // fabricated — neither exists as a real SKU under that exact name.
@@ -317,12 +317,12 @@ export const demoScenarios = {
                 { "sku": "el-3" },
                 { "sku": "el-5" },
                 { "sku": "el-8" },
-                { "sku": "demo-pt-sport", "name": "PulseTune Sport Earbuds", "brand": "PulseTune", "category": "electronics", "price": 69.99, "oldPrice": 89.99, "discount": "22%", "rating": 4.5, "description": "Sweat-resistant earbuds built for workouts." },
-                { "sku": "demo-pt-studio", "name": "PulseTune Studio Headphones", "brand": "PulseTune", "category": "electronics", "price": 149.99, "oldPrice": 189.99, "discount": "21%", "rating": 4.7, "description": "Studio-grade over-ear headphones with rich bass." },
-                { "sku": "demo-pt-kids", "name": "PulseTune Kids Headphones", "brand": "PulseTune", "category": "electronics", "price": 24.99, "oldPrice": 34.99, "discount": "29%", "rating": 4.6, "description": "Volume-limited headphones designed for kids." },
-                { "sku": "demo-pt-travel", "name": "PulseTune Travel Earbuds", "brand": "PulseTune", "category": "electronics", "price": 39.99, "oldPrice": 54.99, "discount": "27%", "rating": 4.3, "description": "Compact earbuds with a pocket-sized charging case." },
-                { "sku": "demo-vm-headset", "name": "VoltMax Gaming Headset", "brand": "VoltMax", "category": "electronics", "price": 79.99, "oldPrice": 99.99, "discount": "20%", "rating": 4.4, "description": "Surround-sound gaming headset with a noise-cancelling mic." },
-                { "sku": "demo-sh-speaker", "name": "StreamHub Bluetooth Speaker", "brand": "StreamHub", "category": "electronics", "price": 44.99, "oldPrice": 59.99, "discount": "25%", "rating": 4.2, "description": "Compact Bluetooth speaker with 10-hour battery life." }
+                { "sku": "scenario-pt-sport", "name": "PulseTune Sport Earbuds", "brand": "PulseTune", "category": "electronics", "price": 69.99, "oldPrice": 89.99, "discount": "22%", "rating": 4.5, "description": "Sweat-resistant earbuds built for workouts." },
+                { "sku": "scenario-pt-studio", "name": "PulseTune Studio Headphones", "brand": "PulseTune", "category": "electronics", "price": 149.99, "oldPrice": 189.99, "discount": "21%", "rating": 4.7, "description": "Studio-grade over-ear headphones with rich bass." },
+                { "sku": "scenario-pt-kids", "name": "PulseTune Kids Headphones", "brand": "PulseTune", "category": "electronics", "price": 24.99, "oldPrice": 34.99, "discount": "29%", "rating": 4.6, "description": "Volume-limited headphones designed for kids." },
+                { "sku": "scenario-pt-travel", "name": "PulseTune Travel Earbuds", "brand": "PulseTune", "category": "electronics", "price": 39.99, "oldPrice": 54.99, "discount": "27%", "rating": 4.3, "description": "Compact earbuds with a pocket-sized charging case." },
+                { "sku": "scenario-vm-headset", "name": "VoltMax Gaming Headset", "brand": "VoltMax", "category": "electronics", "price": 79.99, "oldPrice": 99.99, "discount": "20%", "rating": 4.4, "description": "Surround-sound gaming headset with a noise-cancelling mic." },
+                { "sku": "scenario-sh-speaker", "name": "StreamHub Bluetooth Speaker", "brand": "StreamHub", "category": "electronics", "price": 44.99, "oldPrice": 59.99, "discount": "25%", "rating": 4.2, "description": "Compact Bluetooth speaker with 10-hour battery life." }
             ]
         }
     },
@@ -343,7 +343,7 @@ export const demoScenarios = {
                 { "sku": "el-4" },
                 { "sku": "el-7" },
                 { "sku": "el-10" },
-                { "sku": "demo-vm-sleeve", "name": "VoltMax Laptop Sleeve", "brand": "VoltMax", "category": "electronics", "price": 24.99, "oldPrice": 34.99, "discount": "29%", "rating": 4.5, "description": "Padded protective sleeve sized for VoltMax laptops." }
+                { "sku": "scenario-vm-sleeve", "name": "VoltMax Laptop Sleeve", "brand": "VoltMax", "category": "electronics", "price": 24.99, "oldPrice": 34.99, "discount": "29%", "rating": 4.5, "description": "Padded protective sleeve sized for VoltMax laptops." }
             ]
         }
     },
@@ -363,7 +363,7 @@ export const demoScenarios = {
             "bogoSkus": ["fa-1"]
         },
         "navOverrides": [
-            { "selector": ".cart-link", "destination": "./cart.html?demo=bogo-broken-cart" }
+            { "selector": ".cart-link", "destination": "./cart.html?scenario=bogo-broken-cart" }
         ]
     },
     // 4.2 step 2: cart shows 2x fa-1 at real full price ($18.99 × 2 =
@@ -393,7 +393,7 @@ export const demoScenarios = {
             "shippingLabel": "Oversized shipping fee"
         }
     },
-    // 4.4 step 1: homepage promo module (demo-only — no real element like
+    // 4.4 step 1: homepage promo module (scenario-only — no real element like
     // this exists) claiming WELCOME10 gets new customers 10% off.
     "welcome-code-promise": {
         "target_page": "homepage",
@@ -403,7 +403,7 @@ export const demoScenarios = {
             "claim_code": "WELCOME10"
         },
         "navOverrides": [
-            { "selector": ".cart-link", "destination": "./cart.html?demo=welcome-code-rejected" }
+            { "selector": ".cart-link", "destination": "./cart.html?scenario=welcome-code-rejected" }
         ]
     },
     // 4.4 step 2: guest cart applies WELCOME10 — the exact code the
@@ -439,7 +439,7 @@ export const demoScenarios = {
         "disableAddToCart": true,
         "cartBadgeCount": 2,
         "navOverrides": [
-            { "selector": ".cart-link", "destination": "./cart.html?demo=save50-broken" }
+            { "selector": ".cart-link", "destination": "./cart.html?scenario=save50-broken" }
         ]
     },
     // 4.5 step 2: cart totals $214.99 (staged prices, not real catalog
@@ -477,7 +477,7 @@ export const demoScenarios = {
         },
         // Only the VoltMax Laptop Pro tile (el-1) routes to the override
         // PDP below — every other tile keeps its normal, un-overridden
-        // link. See attachClickThrough()'s comment in demo_router.js for
+        // link. See attachClickThrough()'s comment in scenario_router.js for
         // why: promise-gap-destination's fixed override price/badge only
         // reads correctly against el-1's own real "was" price.
         "clickThrough": {
@@ -498,14 +498,14 @@ export const demoScenarios = {
     // initIdentity()/initLoyaltyChip(), driven by the real ?identity=logged-in
     // &member_tier=plus URL params — no override needed. The cart page's
     // "Hello, guest" is just its real default when no identity param is
-    // present at all. These entries exist only so `?demo=` has a matching
+    // present at all. These entries exist only so `?scenario=` has a matching
     // slug (avoids the "Unknown scenario slug" console warning) — the
     // identity mismatch itself is 100% real site behavior, not staged.
     "identity-recognized": {
         "target_page": "homepage",
-        "carryDemoForward": true,
+        "carryScenarioForward": true,
         "navOverrides": [
-            { "selector": ".cart-link", "destination": "./cart.html?demo=identity-lost" }
+            { "selector": ".cart-link", "destination": "./cart.html?scenario=identity-lost" }
         ]
     },
     "identity-lost": {
@@ -529,7 +529,7 @@ export const demoScenarios = {
     // Pattern 5 (5.3): cart count silently changes across a plain page
     // navigation with no add/remove interaction in between. cartBadgeCount
     // just sets the header badge directly (independent of real cart
-    // storage, which demo mode never touches anyway). navOverrides catches
+    // storage, which scenario mode never touches anyway). navOverrides catches
     // BOTH real "Mobiles & Electronics" links (dept-rail + hero category
     // card) so clicking either one lands on cart-lost specifically, instead
     // of carrying cart-has-2-items forward (which would keep showing "2").
@@ -537,7 +537,7 @@ export const demoScenarios = {
         "target_page": "homepage",
         "cartBadgeCount": 2,
         "navOverrides": [
-            { "selector": "a[href*='category.html?category=electronics']", "destination": "./category.html?category=electronics&demo=cart-lost" }
+            { "selector": "a[href*='category.html?category=electronics']", "destination": "./category.html?category=electronics&scenario=cart-lost" }
         ]
     },
     "cart-lost": {
@@ -545,7 +545,7 @@ export const demoScenarios = {
         "cartBadgeCount": 0
     },
     // Pattern 5 (5.4): homepage's wishlist icon says "3" (staged; real
-    // wishlist storage is empty in demo mode either way). navOverrides
+    // wishlist storage is empty in scenario mode either way). navOverrides
     // sends the click to the REAL destination real app.js already uses for
     // the wishlist icon (category.html?wishlist=true, a filtered category
     // view) — it's genuinely empty, so it shows the real #emptyResults
@@ -556,7 +556,7 @@ export const demoScenarios = {
         "target_page": "homepage",
         "wishlistBadgeCount": 3,
         "navOverrides": [
-            { "selector": ".wishlist-link", "destination": "./category.html?wishlist=true&demo=wishlist-empty" }
+            { "selector": ".wishlist-link", "destination": "./category.html?wishlist=true&scenario=wishlist-empty" }
         ]
     },
     "wishlist-empty": {

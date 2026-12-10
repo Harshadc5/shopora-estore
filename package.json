@@ -1,7 +1,7 @@
 {
   "name": "shopora",
   "version": "1.0.0",
-  "description": "Shopora Demo E-Commerce with AIORA Tag",
+  "description": "Shopora e-commerce with AIORA Tag",
   "dependencies": {
     "@supabase/supabase-js": "^2.43.0"
   }
